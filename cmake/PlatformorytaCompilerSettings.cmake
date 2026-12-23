@@ -1,0 +1,57 @@
+# 컴파일러 공통 설정 (Axiontela 와 같은 규칙). 경고 플래그는 빌드 트리 전용 — 소비자에게 전파하지 않는다.
+
+if(NOT CMAKE_CXX_STANDARD)
+    set(CMAKE_CXX_STANDARD 23)
+endif()
+set(CMAKE_CXX_STANDARD_REQUIRED ON)
+set(CMAKE_CXX_EXTENSIONS OFF)
+set(CMAKE_CXX_SCAN_FOR_MODULES OFF)
+set(CMAKE_DEBUG_POSTFIX d)
+
+# 동적 라이브러리: 기본 숨김 — PLATFORMORYTA_API 가 붙은 것만 내보낸다
+set(CMAKE_CXX_VISIBILITY_PRESET hidden)
+set(CMAKE_VISIBILITY_INLINES_HIDDEN ON)
+
+# MSVC CRT 는 Axiontela 패키지와 같아야 한다 (기본 동적 CRT /MD · /MDd)
+option(PLATFORMORYTA_MSVC_STATIC_RUNTIME "Use the static MSVC runtime (/MT) — needs a static-CRT Axiontela package" OFF)
+if(PLATFORMORYTA_MSVC_STATIC_RUNTIME)
+    set(CMAKE_MSVC_RUNTIME_LIBRARY "MultiThreaded$<$<CONFIG:Debug>:Debug>")
+else()
+    set(CMAKE_MSVC_RUNTIME_LIBRARY "MultiThreaded$<$<CONFIG:Debug>:Debug>DLL")
+endif()
+
+add_library(platformoryta_warnings INTERFACE)
+if(MSVC)
+    target_compile_options(platformoryta_warnings INTERFACE /W4 /permissive- /Zc:__cplusplus /Zc:preprocessor /utf-8)
+    if(PLATFORMORYTA_WARNINGS_AS_ERRORS)
+        target_compile_options(platformoryta_warnings INTERFACE /WX)
+    endif()
+else()
+    target_compile_options(platformoryta_warnings INTERFACE -Wall -Wextra -Wpedantic -Wshadow -Wconversion -Wsign-conversion
+        -Wnon-virtual-dtor -Wold-style-cast -Woverloaded-virtual)
+    if(PLATFORMORYTA_WARNINGS_AS_ERRORS)
+        target_compile_options(platformoryta_warnings INTERFACE -Werror)
+    endif()
+endif()
+
+if(PLATFORMORYTA_ENABLE_SANITIZERS AND PLATFORMORYTA_ENABLE_TSAN)
+    message(FATAL_ERROR "Platformoryta: ASan/UBSan and TSan cannot be combined")
+endif()
+if(PLATFORMORYTA_ENABLE_SANITIZERS)
+    if(MSVC)
+        add_compile_options(/fsanitize=address)
+        # Axiontela 바이너리 패키지는 ASan 없이 빌드되었다 — STL 컨테이너 주석 (annotate_string · annotate_vector) 이 맞지 않으면
+        # LNK2038 이 나므로 끈다 (Microsoft 문서의 방법). 패키지 쪽 코드는 계측되지 않는다 (docs/BuildGuide.md).
+        add_compile_definitions(_DISABLE_VECTOR_ANNOTATION _DISABLE_STRING_ANNOTATION)
+    else()
+        add_compile_options(-fsanitize=address,undefined -fno-omit-frame-pointer -fno-sanitize-recover=undefined)
+        add_link_options(-fsanitize=address,undefined)
+    endif()
+endif()
+if(PLATFORMORYTA_ENABLE_TSAN)
+    if(MSVC)
+        message(FATAL_ERROR "Platformoryta: ThreadSanitizer is not available with MSVC")
+    endif()
+    add_compile_options(-fsanitize=thread -fno-omit-frame-pointer)
+    add_link_options(-fsanitize=thread)
+endif()

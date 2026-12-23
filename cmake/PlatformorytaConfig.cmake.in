@@ -1,0 +1,46 @@
+@PACKAGE_INIT@
+
+# Platformoryta 패키지 설정.
+#   find_package(Platformoryta 0.1 CONFIG REQUIRED)
+#   target_link_libraries(app PRIVATE Platformoryta::Platform)
+#
+# Axiontela 는 이 패키지가 빌드된 정확한 버전이 필요하다 (CMAKE_PREFIX_PATH 또는 Axiontela_DIR 로 찾는다).
+
+include(CMakeFindDependencyMacro)
+find_dependency(Threads)
+find_package(Axiontela @PLATFORMORYTA_AXIONTELA_FOUND_VERSION@ EXACT CONFIG QUIET COMPONENTS @PLATFORMORYTA_AXIONTELA_COMPONENTS@)
+if(NOT Axiontela_FOUND)
+    string(CONCAT ${CMAKE_FIND_PACKAGE_NAME}_NOT_FOUND_MESSAGE
+        "Platformoryta @PROJECT_VERSION@ needs Axiontela @PLATFORMORYTA_AXIONTELA_FOUND_VERSION@ (exact). Add its package to CMAKE_PREFIX_PATH, "
+        "or fetch it with ${CMAKE_CURRENT_LIST_DIR}/consumer/AxiontelaDependency.cmake and ${CMAKE_CURRENT_LIST_DIR}/axiontela.lock.json "
+        "(axiontela_dependency(MODE PACKAGE LOCKFILE ...) before find_package(Platformoryta)).")
+    set(${CMAKE_FIND_PACKAGE_NAME}_FOUND FALSE)
+    return()
+endif()
+
+include("${CMAKE_CURRENT_LIST_DIR}/PlatformorytaTargets.cmake")
+
+# 바이너리 패키지는 Debug · Release 구성만 담는다. 소비 프로젝트의 RelWithDebInfo · MinSizeRel 은 같은 런타임 (/MD, NDEBUG) 인
+# Release 로 연결한다 (설정되어 있지 않을 때만 — 소비 프로젝트의 CMAKE_MAP_IMPORTED_CONFIG_* 가 우선한다).
+foreach(_platformoryta_target IN ITEMS Platformoryta::Platform @PLATFORMORYTA_AXIONTELA_TARGETS@)
+    if(TARGET ${_platformoryta_target})
+        foreach(_platformoryta_cfg IN ITEMS RELWITHDEBINFO MINSIZEREL)
+            get_target_property(_platformoryta_map ${_platformoryta_target} MAP_IMPORTED_CONFIG_${_platformoryta_cfg})
+            if(NOT _platformoryta_map AND NOT DEFINED CMAKE_MAP_IMPORTED_CONFIG_${_platformoryta_cfg})
+                set_property(TARGET ${_platformoryta_target} PROPERTY MAP_IMPORTED_CONFIG_${_platformoryta_cfg} Release)
+            endif()
+        endforeach()
+    endif()
+endforeach()
+unset(_platformoryta_target)
+unset(_platformoryta_cfg)
+unset(_platformoryta_map)
+
+set(Platformoryta_AXIONTELA_VERSION "@PLATFORMORYTA_AXIONTELA_FOUND_VERSION@")
+set(Platformoryta_GIT_COMMIT "@PLATFORMORYTA_GIT_COMMIT@")
+set(Platformoryta_SHARED @PLATFORMORYTA_SHARED@)
+set(Platformoryta_HAS_DIALOG @PLATFORMORYTA_HAS_DIALOG@)
+set(Platformoryta_HAS_CLIPBOARD @PLATFORMORYTA_HAS_CLIPBOARD@)
+set(Platformoryta_HAS_INTEGRATION @PLATFORMORYTA_HAS_INTEGRATION@)
+
+check_required_components(Platformoryta)

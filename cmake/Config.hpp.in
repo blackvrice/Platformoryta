@@ -1,0 +1,8 @@
+#pragma once
+// 생성된 파일 (cmake/Config.hpp.in). 고치지 않는다. 이 패키지가 어떤 선택 모듈과 함께 빌드되었는지.
+// 0 인 모듈의 API 도 링크된다 — 부르면 PlatformErrorCode::Unsupported 를 돌려준다 (전처리 분기 없이 쓸 수 있다).
+
+#define PLATFORMORYTA_HAS_DIALOG @PLATFORMORYTA_HAS_DIALOG@
+#define PLATFORMORYTA_HAS_CLIPBOARD @PLATFORMORYTA_HAS_CLIPBOARD@
+#define PLATFORMORYTA_HAS_INTEGRATION @PLATFORMORYTA_HAS_INTEGRATION@
+#define PLATFORMORYTA_SHARED @PLATFORMORYTA_SHARED@
