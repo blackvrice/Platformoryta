@@ -3,8 +3,13 @@
 // FSEvents 는 항상 재귀다: 재귀가 아닌 감시는 바로 아래 항목만 넘긴다.
 // 이벤트 플래그는 합쳐져 온다 (만들고 고치고 지운 것이 한 이벤트에): 현재 존재 여부로 최종 상태를 정한다.
 // 이름 바꾸기: ItemRenamed 이벤트가 옛 경로 · 새 경로로 연달아 온다 — 존재하지 않는 쪽이 옛 경로. 짝이 없으면 Created/Deleted.
+// 플래그는 끈적하다: 한 번 만든 파일은 뒤의 수정 이벤트에도 ItemCreated (ItemRenamed) 가 붙어 온다 — 파일 생성 시각 (birthtime) 으로
+//   이미 알린 항목인지 가린다.
+// 경로는 심볼릭 링크를 푼 실제 경로로 온다 (/var → /private/var) — 감시를 등록한 경로 기준으로 되돌려 알린다.
 // 넘침: MustScanSubDirs · UserDropped · KernelDropped → onOverflow. 감시 루트가 지워지거나 옮겨지면 RootChanged.
 
+#include <algorithm>
+#include <ctime>
 #include <map>
 #include <mutex>
 
@@ -29,18 +34,28 @@ struct Stream {
     FsEventsWatcher* owner = nullptr;
     WatchId id = 0;
     stdfs::path root;
+    stdfs::path realRoot; // root 의 심볼릭 링크를 푼 경로 (FSEvents 가 쓰는 경로)
+    timespec started{};
+    std::map<stdfs::path, timespec> known; // 생성을 이미 알린 항목 → 생성 시각
     bool recursive = false;
     FSEventStreamRef stream = nullptr;
     std::optional<stdfs::path> pendingRenameFrom;
     bool pendingRenameIsDir = false;
 };
 
-bool exists(const stdfs::path& p, bool* isDir) {
+bool sameTime(const timespec& a, const timespec& b) noexcept {
+    return a.tv_sec == b.tv_sec && a.tv_nsec == b.tv_nsec;
+}
+
+bool exists(const stdfs::path& p, bool* isDir, timespec* born = nullptr) {
     struct stat st{};
     if (::lstat(p.c_str(), &st) != 0) {
         return false;
     }
     *isDir = S_ISDIR(st.st_mode);
+    if (born != nullptr) {
+        *born = st.st_birthtimespec;
+    }
     return true;
 }
 
@@ -60,6 +75,12 @@ public:
         s->id = id;
         s->root = path;
         s->recursive = recursive;
+        std::error_code ec;
+        s->realRoot = stdfs::canonical(path, ec);
+        if (ec) {
+            s->realRoot = path;
+        }
+        ::clock_gettime(CLOCK_REALTIME, &s->started);
         CFStringRef p = CFStringCreateWithFileSystemRepresentation(kCFAllocatorDefault, path.c_str());
         if (p == nullptr) {
             return makeError(PlatformErrorCode::InvalidArgument, "path cannot be represented", pathToUtf8(path));
@@ -149,6 +170,32 @@ private:
         return p.parent_path() == s.root; // 재귀가 아닌 감시: 바로 아래만
     }
 
+    static stdfs::path toWatchedPath(const Stream& s, const stdfs::path& p) {
+        if (s.realRoot == s.root) {
+            return p;
+        }
+        const auto [r, rest] = std::mismatch(s.realRoot.begin(), s.realRoot.end(), p.begin(), p.end());
+        if (r != s.realRoot.end()) {
+            return p;
+        }
+        stdfs::path out = s.root;
+        for (auto it = rest; it != p.end(); ++it) {
+            out /= *it;
+        }
+        return out;
+    }
+
+    // 감시를 시작한 뒤에 만들어졌고 아직 알리지 않은 항목인가 (HFS+ 의 생성 시각은 초 단위)
+    static bool isNew(const Stream& s, const stdfs::path& p, const timespec& born) {
+        if (const auto it = s.known.find(p); it != s.known.end()) {
+            return !sameTime(it->second, born);
+        }
+        if (born.tv_sec != s.started.tv_sec) {
+            return born.tv_sec > s.started.tv_sec;
+        }
+        return born.tv_nsec == 0 || born.tv_nsec >= s.started.tv_nsec;
+    }
+
     void handle(Stream& s, size_t count, CFArrayRef paths, const FSEventStreamEventFlags flags[]) {
         dispatch_queue_set_specific(m_queue, this, this, nullptr);
         for (size_t i = 0; i < count; ++i) {
@@ -157,7 +204,7 @@ private:
             if (!CFStringGetFileSystemRepresentation(ref, buf, sizeof(buf))) {
                 continue;
             }
-            const stdfs::path p(buf);
+            const stdfs::path p = toWatchedPath(s, stdfs::path(buf));
             const FSEventStreamEventFlags f = flags[i];
             if ((f & (kFSEventStreamEventFlagMustScanSubDirs | kFSEventStreamEventFlagUserDropped |
                       kFSEventStreamEventFlagKernelDropped)) != 0) {
@@ -181,11 +228,16 @@ private:
             }
             bool isDir = (f & kFSEventStreamEventFlagItemIsDir) != 0;
             bool dirNow = false;
-            const bool present = exists(p, &dirNow);
+            timespec born{};
+            const bool present = exists(p, &dirNow, &born);
             if (present) {
                 isDir = dirNow;
+            } else {
+                s.known.erase(p);
             }
-            if ((f & kFSEventStreamEventFlagItemRenamed) != 0) {
+            const auto knownIt = s.known.find(p);
+            const bool alreadyReported = knownIt != s.known.end() && sameTime(knownIt->second, born);
+            if ((f & kFSEventStreamEventFlagItemRenamed) != 0 && (!present || s.pendingRenameFrom || !alreadyReported)) {
                 if (!present) {
                     flushRename(s);
                     s.pendingRenameFrom = p;
@@ -193,8 +245,10 @@ private:
                 } else if (s.pendingRenameFrom) {
                     m_sink.onChange(s.id, FileChangeKind::Renamed, p, *s.pendingRenameFrom, isDir);
                     s.pendingRenameFrom.reset();
+                    s.known[p] = born;
                 } else {
                     m_sink.onChange(s.id, FileChangeKind::Created, p, {}, isDir); // 감시 밖에서 옮겨 들어옴
+                    s.known[p] = born;
                 }
                 continue;
             }
@@ -205,7 +259,8 @@ private:
                 }
                 continue; // 만들자마자 지운 항목 (합쳐진 이벤트) — 최종 상태는 없음
             }
-            if ((f & kFSEventStreamEventFlagItemCreated) != 0) {
+            if ((f & kFSEventStreamEventFlagItemCreated) != 0 && isNew(s, p, born)) {
+                s.known[p] = born;
                 m_sink.onChange(s.id, FileChangeKind::Created, p, {}, isDir);
                 if ((f & kFSEventStreamEventFlagItemModified) == 0) {
                     continue;

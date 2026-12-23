@@ -29,7 +29,16 @@ Result<std::string> currentThreadName() {
 }
 
 Result<void> setCurrentThreadPriority(ThreadPriority priority) {
+#if defined(__APPLE__)
+    // Axiontela 0.3.0 은 macOS 에서 setpriority(PRIO_PROCESS, 0) 을 쓴다 — 스레드가 아니라 프로세스 전체의 nice 가 바뀐다
+    auto self = be::openCurrentThread();
+    if (!self) {
+        return std::unexpected(std::move(self).error());
+    }
+    return be::setThreadPriority(*self, priority);
+#else
     return fromAxiontela(axiontela::threading::setCurrentThreadPriority(priority));
+#endif
 }
 
 Result<ThreadPriority> currentThreadPriority() {

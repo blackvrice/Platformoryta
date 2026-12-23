@@ -1,3 +1,5 @@
+#include <chrono>
+
 #include <doctest/doctest.h>
 
 #include <platformoryta/filesystem/FileSystem.hpp>
@@ -207,14 +209,19 @@ TEST_CASE("process: current process information") {
     auto mem = currentProcessMemory();
     PLATFORMORYTA_REQUIRE_OK(mem);
     CHECK(mem->residentBytes > 0);
+    // 커널의 CPU 시간은 틱 단위일 수 있다 (Linux 10 ms) — 값이 잡힐 때까지 조금 일한다
     auto cpu = currentProcessCpuTimes();
+    const auto until = std::chrono::steady_clock::now() + std::chrono::seconds(5);
+    while (cpu && (cpu->user + cpu->kernel).count() == 0 && std::chrono::steady_clock::now() < until) {
+        cpu = currentProcessCpuTimes();
+    }
     PLATFORMORYTA_REQUIRE_OK(cpu);
     CHECK((cpu->user + cpu->kernel).count() > 0);
     auto prio = currentProcessPriority();
     PLATFORMORYTA_REQUIRE_OK(prio);
-    // 테스트 러너가 낮은 우선순위로 띄울 수 있다 (GitHub Windows 러너 = BelowNormal) — 정확한 값은 가정하지 않는다
+    // 테스트 러너가 우선순위를 바꿔 띄울 수 있다 (GitHub Windows = BelowNormal, macOS = High) — 정확한 값은 가정하지 않는다
     CHECK(*prio >= ProcessPriority::Idle);
-    CHECK(*prio <= ProcessPriority::Normal);
+    CHECK(*prio <= ProcessPriority::Realtime);
     auto aff = currentProcessAffinity();
 #if defined(__APPLE__)
     REQUIRE(!aff);

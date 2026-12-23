@@ -1,8 +1,12 @@
 // POSIX Backend — dlopen · dlsym · dladdr.
 
+#include <cstdint>
+
 #include <dlfcn.h>
 #if defined(__linux__)
 #include <link.h>
+#elif defined(__APPLE__)
+#include <mach-o/dyld.h>
 #endif
 
 #include "PosixCommon.hpp"
@@ -80,7 +84,23 @@ std::filesystem::path libraryPath(void* handle, const std::filesystem::path& req
         return std::filesystem::path(map->l_name);
     }
 #else
-    (void)handle; // macOS: 핸들 → 경로 API 가 없다. dyld 이미지 목록과 맞춰 보는 대신 요청 경로를 정규화한다
+    // macOS: 핸들 → 경로 API 가 없다. 이름만으로 연 라이브러리는 dyld 이미지 목록에서 같은 핸들을 찾는다 (핸들의 아래 비트는 열기 모드)
+    if (!requested.has_parent_path()) {
+        const auto key = [](void* h) { return reinterpret_cast<std::uintptr_t>(h) & ~std::uintptr_t{3}; };
+        for (std::uint32_t i = ::_dyld_image_count(); i-- > 0;) {
+            const char* name = ::_dyld_get_image_name(i);
+            void* h = name != nullptr ? ::dlopen(name, RTLD_LAZY | RTLD_NOLOAD) : nullptr;
+            if (h == nullptr) {
+                continue;
+            }
+            const bool same = key(h) == key(handle);
+            std::filesystem::path found = same ? std::filesystem::path(name) : std::filesystem::path();
+            ::dlclose(h);
+            if (same) {
+                return found;
+            }
+        }
+    }
 #endif
     std::error_code ec;
     auto canonical = std::filesystem::canonical(requested, ec);
