@@ -77,7 +77,7 @@ Result<std::vector<std::filesystem::path>> fileDialog(FileDialogKind kind, const
     if (auto a = dialogAvailability(); !a) {
         return std::unexpected(std::move(a).error());
     }
-    __block std::vector<stdfs::path> result;
+    std::vector<stdfs::path> result;
     onMain([&] {
         @autoreleasepool {
             ensureApplication();
@@ -118,7 +118,7 @@ Result<MessageResponse> messageDialog(const MessageDialogOptions& o) {
     if (auto a = dialogAvailability(); !a) {
         return std::unexpected(std::move(a).error());
     }
-    __block MessageResponse response = MessageResponse::Cancel;
+    MessageResponse response = MessageResponse::Cancel;
     onMain([&] {
         @autoreleasepool {
             ensureApplication();

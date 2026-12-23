@@ -2,6 +2,7 @@
 
 #include <map>
 #include <set>
+#include <utility>
 
 #include <unistd.h>
 #if defined(__aarch64__) || defined(__arm__)
@@ -175,6 +176,39 @@ std::map<std::string, u64, std::less<>> readMeminfo() {
     return out;
 }
 
+// ARM 의 /proc/cpuinfo 는 이름 대신 MIDR 필드 (implementer · part) 만 준다. 아는 Arm 코어는 이름으로, 나머지는 식별자 그대로.
+std::string armModelName(std::string_view cpuinfo) {
+    std::string_view implementer;
+    std::string_view part;
+    for (auto line : split(cpuinfo, '\n')) {
+        const usize colon = line.find(':');
+        if (colon == std::string_view::npos) {
+            continue;
+        }
+        if (implementer.empty() && line.starts_with("CPU implementer")) {
+            implementer = trim(line.substr(colon + 1));
+        } else if (part.empty() && line.starts_with("CPU part")) {
+            part = trim(line.substr(colon + 1));
+        }
+    }
+    if (implementer.empty() || part.empty()) {
+        return {};
+    }
+    if (implementer == "0x41") {
+        constexpr std::pair<std::string_view, std::string_view> kArmCores[] = {
+            {"0xd03", "Cortex-A53"},  {"0xd05", "Cortex-A55"},  {"0xd07", "Cortex-A57"},  {"0xd08", "Cortex-A72"},
+            {"0xd0b", "Cortex-A76"},  {"0xd0c", "Neoverse-N1"}, {"0xd40", "Neoverse-V1"}, {"0xd49", "Neoverse-N2"},
+            {"0xd4f", "Neoverse-V2"},
+        };
+        for (const auto& [id, name] : kArmCores) {
+            if (part == id) {
+                return "ARM " + std::string(name);
+            }
+        }
+    }
+    return "ARM implementer " + std::string(implementer) + " part " + std::string(part);
+}
+
 } // namespace
 
 void queryCpuDetails(CpuInfo& cpu) {
@@ -198,6 +232,9 @@ void queryCpuDetails(CpuInfo& cpu) {
                         break;
                     }
                 }
+            }
+            if (cpu.model.empty()) {
+                cpu.model = armModelName(*info);
             }
         }
     }

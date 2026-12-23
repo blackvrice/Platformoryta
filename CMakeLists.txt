@@ -49,11 +49,16 @@ foreach(_cfg IN ITEMS RELWITHDEBINFO MINSIZEREL)
     endif()
 endforeach()
 include(cmake/AxiontelaDependency.cmake)
+# 공유 빌드에서도 Axiontela 는 정적으로 안에 들어간다. SOURCE 모드의 하위 프로젝트가 BUILD_SHARED_LIBS 와 hidden 가시성을 함께
+# 물려받으면 심볼을 내보내지 않는 .so 가 되어 링크가 실패한다.
+set(_platformoryta_shared "${BUILD_SHARED_LIBS}")
+set(BUILD_SHARED_LIBS OFF)
 axiontela_dependency(
     MODE ${PLATFORMORYTA_AXIONTELA_MODE}
     LOCKFILE "${PROJECT_SOURCE_DIR}/axiontela.lock.json"
     SOURCE_DIR "${PLATFORMORYTA_AXIONTELA_SOURCE_DIR}"
     COMPONENTS ${PLATFORMORYTA_AXIONTELA_COMPONENTS})
+set(BUILD_SHARED_LIBS "${_platformoryta_shared}")
 include(cmake/PlatformorytaAxiontelaVersion.cmake)
 platformoryta_validate_axiontela_version()
 
