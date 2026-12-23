@@ -11,7 +11,7 @@ namespace stdfs = std::filesystem;
 
 namespace {
 
-enum class Tool { Zenity, KDialog };
+enum class Tool : u8 { Zenity, KDialog };
 
 Result<std::pair<Tool, stdfs::path>> pickTool() {
     if (!ld::hasDisplay()) {

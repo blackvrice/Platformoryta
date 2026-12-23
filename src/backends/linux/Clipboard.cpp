@@ -12,7 +12,7 @@ using clipboard::kTextFormat;
 
 namespace {
 
-enum class Kind { Wayland, XClip, XSel };
+enum class Kind : u8 { Wayland, XClip, XSel };
 struct Tools {
     Kind kind;
     stdfs::path get; // wl-paste · xclip · xsel
@@ -221,11 +221,12 @@ Result<std::optional<std::vector<std::byte>>> clipboardData(std::string_view for
     if (!r) {
         return std::unexpected(std::move(r).error());
     }
-    if (!*r) {
+    const auto& text = *r;
+    if (!text) {
         return std::optional<std::vector<std::byte>>{};
     }
-    const auto* p = reinterpret_cast<const std::byte*>((*r)->data());
-    return std::optional<std::vector<std::byte>>(std::vector<std::byte>(p, p + (*r)->size()));
+    const auto* p = reinterpret_cast<const std::byte*>(text->data());
+    return std::optional<std::vector<std::byte>>(std::vector<std::byte>(p, p + text->size()));
 }
 
 Result<void> clipboardSetData(std::string_view format, std::span<const std::byte> bytes) {

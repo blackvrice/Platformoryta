@@ -41,7 +41,7 @@ Result<PowerStatus> powerStatus() {
     bool charging = false, discharging = false, full = false, notCharging = false;
     std::optional<i64> secondsLeft;
     for (const auto& e : stdfs::directory_iterator(kSupplyDir, ec)) {
-        const auto dir = e.path();
+        const auto& dir = e.path();
         const std::string type = posix::readTrimmed((dir / "type").string()).value_or("");
         if (type == "Mains" || type == "USB" || type == "USB_C" || type == "USB_PD") {
             if (auto online = readU64(dir / "online")) {
@@ -127,7 +127,7 @@ PowerCapabilities powerCapabilities() noexcept {
     return c;
 }
 
-Result<std::unique_ptr<PowerNotifier::Impl>> createPowerNotifier(std::function<void(PowerEvent)>) {
+Result<std::unique_ptr<PowerNotifier::Impl>> createPowerNotifier(std::function<void(PowerEvent)>) { // NOLINT(performance-unnecessary-value-param) — 모든 백엔드가 같은 시그니처
     return makeError(PlatformErrorCode::Unsupported,
                      "suspend/resume notifications on Linux need the logind D-Bus API, which this build does not use");
 }

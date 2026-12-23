@@ -30,7 +30,7 @@ u64 parseSize(std::string_view s) noexcept {
         mult = 1024;
         s.remove_suffix(1);
     } else if (last == 'M' || last == 'm') {
-        mult = 1024 * 1024;
+        mult = 1024ull * 1024;
         s.remove_suffix(1);
     } else if (last == 'G' || last == 'g') {
         mult = 1024ull * 1024 * 1024;

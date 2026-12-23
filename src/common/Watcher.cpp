@@ -116,7 +116,8 @@ struct FileWatcher::Impl final : be::WatchSink {
             bool keep = true;
             try {
                 keep = w->options.filter(path);
-            } catch (...) { // 필터가 던지면 그 이벤트는 넘긴다 (Backend 스레드를 지킨다)
+            } catch (...) {
+                keep = true; // 필터가 던지면 그 이벤트는 넘긴다 (Backend 스레드를 지킨다)
             }
             if (!keep) {
                 return;
@@ -200,7 +201,7 @@ struct FileWatcher::Impl final : be::WatchSink {
             if (!batch.empty() && options.callback) {
                 try {
                     options.callback(std::span<const FileChangeEvent>(batch));
-                } catch (...) { // 콜백 예외는 전용 스레드를 끝내지 않게 버린다 (docs/ErrorHandling.md)
+                } catch (...) { // NOLINT(bugprone-empty-catch) — 콜백 예외는 전용 스레드를 끝내지 않게 버린다 (docs/ErrorHandling.md)
                 }
             }
             lock.lock();

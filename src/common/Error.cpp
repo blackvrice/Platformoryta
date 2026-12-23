@@ -78,7 +78,7 @@ std::string PlatformError::describe() const {
 PlatformErrorCode codeFromWin32(u32 e) noexcept {
     switch (e) {
     case 0: return C::None;
-    case 2: case 3: case 15: case 53: case 67: case 126: case 127: case 161: case 203: case 1168: case 1921: case 4390:
+    case 2: case 3: case 15: case 53: case 67: case 126: case 127: case 161: case 203: case 1168: case 1921:
     case 1155: // ERROR_NO_ASSOCIATION
         return C::NotFound;
     case 5: case 19: case 65: case 740: case 998: case 1314: case 1312:
@@ -92,6 +92,7 @@ PlatformErrorCode codeFromWin32(u32 e) noexcept {
     case 80: case 183:
         return C::AlreadyExists;
     case 13: case 87: case 122: case 123: case 193: case 206: case 267: case 1004: case 216: case 1:
+    case 4390: // ERROR_NOT_A_REPARSE_POINT — 심볼릭 링크가 아닌 경로에 read_symlink
         return C::InvalidArgument;
     case 50: case 120: case 1150: case 4317:
         return C::Unsupported;
@@ -117,10 +118,10 @@ PlatformErrorCode codeFromHResult(i32 hr) noexcept {
     case 0x80004001u: case 0x80004002u: return C::Unsupported;      // E_NOTIMPL · E_NOINTERFACE
     case 0x80004003u: return C::InvalidArgument;                    // E_POINTER
     case 0x80004004u: return C::Cancelled;                          // E_ABORT
-    case 0x80004005u: return C::UnknownError;                       // E_FAIL
+    case 0x80004005u:                                               // E_FAIL
     case 0x8000FFFFu: return C::UnknownError;                       // E_UNEXPECTED
     case 0x80010106u: return C::InvalidArgument;                    // RPC_E_CHANGED_MODE
-    case 0x800401F0u: return C::Unavailable;                        // CO_E_NOTINITIALIZED
+    case 0x800401F0u:                                               // CO_E_NOTINITIALIZED
     case 0x80040154u: return C::Unavailable;                        // REGDB_E_CLASSNOTREG
     default: break;
     }
@@ -245,12 +246,12 @@ axiontela::ErrorCode toAxiontelaCode(PlatformErrorCode code) noexcept {
     using A = axiontela::ErrorCode;
     switch (code) {
     case C::None: return A::Unknown;
-    case C::Unsupported: return A::Unsupported;
+    case C::Unsupported:
     case C::Unavailable: return A::Unsupported;
     case C::PermissionDenied: return A::PermissionDenied;
     case C::NotFound: return A::NotFound;
     case C::AlreadyExists: return A::AlreadyExists;
-    case C::InvalidArgument: return A::InvalidArgument;
+    case C::InvalidArgument:
     case C::InvalidHandle: return A::InvalidArgument;
     case C::ResourceBusy: return A::SystemError;
     case C::Timeout: return A::Timeout;

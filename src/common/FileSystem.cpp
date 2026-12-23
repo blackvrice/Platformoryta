@@ -87,7 +87,12 @@ Result<void> setHidden(const stdfs::path& path, bool hidden) {
 
 Result<void> setModifiedTime(const stdfs::path& path, SystemTime time) {
     std::error_code ec;
+#if defined(_LIBCPP_VERSION)
+    // libc++ 에는 clock_cast 가 없다. libc++ 의 file_clock 은 Unix epoch 기준이라 경과 시간을 그대로 옮긴다
+    const stdfs::file_time_type ft{std::chrono::duration_cast<stdfs::file_time_type::duration>(time.time_since_epoch())};
+#else
     const auto ft = std::chrono::clock_cast<stdfs::file_time_type::clock>(time);
+#endif
     stdfs::last_write_time(detail::backend::toNativeLongPath(path), ft, ec);
     if (ec) {
         return std::unexpected(fromErrorCode(ec, "last_write_time failed", path));

@@ -295,9 +295,8 @@ Result<void> MemoryMappedFile::flush(usize offset, usize length) {
     // 페이지 경계로 내려 맞춘다 (msync 는 페이지 정렬 주소가 필요하다)
     auto* start = m_data + offset;
     const auto page = static_cast<usize>(hardware::pageSize());
-    const auto addr = reinterpret_cast<std::uintptr_t>(start);
-    const auto alignedAddr = addr - (addr % page);
-    return be::flushMapping(reinterpret_cast<void*>(alignedAddr), len + (addr - alignedAddr));
+    const usize lead = reinterpret_cast<std::uintptr_t>(start) % page;
+    return be::flushMapping(start - lead, len + lead);
 }
 
 Result<void> MemoryMappedFile::advise(MapAdvice advice) {

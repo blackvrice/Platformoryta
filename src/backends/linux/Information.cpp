@@ -88,7 +88,8 @@ void queryPlatformInfo(PlatformInfo& info) {
             info.name = osReleaseValue(*content, "NAME");
         }
         info.distributionId = osReleaseValue(*content, "ID");
-        const auto ver = split(osReleaseValue(*content, "VERSION_ID"), '.');
+        const std::string versionId = osReleaseValue(*content, "VERSION_ID"); // split 은 뷰를 돌려준다 — 원본이 살아 있어야 한다
+        const auto ver = split(versionId, '.');
         u32* parts[] = {&info.version.major, &info.version.minor, &info.version.patch};
         for (usize i = 0; i < ver.size() && i < 3; ++i) {
             if (auto n = parseNumber<u32>(ver[i])) {

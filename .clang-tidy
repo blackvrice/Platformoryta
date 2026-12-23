@@ -1,0 +1,4 @@
+# 검사 목록은 CI (.github/workflows/ci.yml) 가 --checks 로 준다. 여기에는 검사 옵션만 둔다.
+CheckOptions:
+  # (void) 로 명시적으로 버린 반환값은 의도한 것이다
+  bugprone-unused-return-value.AllowCastToVoid: true

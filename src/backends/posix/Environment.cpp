@@ -195,9 +195,8 @@ Result<TimeZoneInfo> timeZone() {
             v = v.substr(z + 9);
         }
         // IANA 이름은 "Area/Location" 모양 (POSIX 규칙 문자열 "KST-9" 은 아니다)
-        if (v.find('/') != std::string_view::npos && v.find_first_of("0123456789,+") == std::string_view::npos) {
-            iana = std::string(v);
-        } else if (v == "UTC" || v == "GMT") {
+        const bool areaLocation = v.find('/') != std::string_view::npos && v.find_first_of("0123456789,+") == std::string_view::npos;
+        if (areaLocation || v == "UTC" || v == "GMT") {
             iana = std::string(v);
         }
     } else {

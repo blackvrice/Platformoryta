@@ -47,15 +47,16 @@ Result<void> launchAndCheck(const stdfs::path& exe, const std::vector<std::strin
     if (!st) {
         return std::unexpected(std::move(st).error());
     }
-    if (!*st) {
+    const auto& status = *st;
+    if (!status) {
         p->detach();
         return {};
     }
-    if ((*st)->reason == process::ProcessExitStatus::Reason::Exited && (*st)->code == 0) {
+    if (status->reason == process::ProcessExitStatus::Reason::Exited && status->code == 0) {
         return {};
     }
     // xdg-open: 1 문법 · 2 파일 없음 · 3 도구 없음 · 4 실행 실패
-    const int code = (*st)->code;
+    const int code = status->code;
     const PlatformErrorCode c = code == 2 ? PlatformErrorCode::NotFound
                                 : code == 3 ? PlatformErrorCode::Unavailable
                                 : code == 1 ? PlatformErrorCode::InvalidArgument

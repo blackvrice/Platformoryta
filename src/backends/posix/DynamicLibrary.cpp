@@ -76,7 +76,7 @@ void libraryUnload(void* handle) noexcept {
 std::filesystem::path libraryPath(void* handle, const std::filesystem::path& requested) {
 #if defined(__linux__)
     link_map* map = nullptr;
-    if (::dlinfo(handle, RTLD_DI_LINKMAP, &map) == 0 && map != nullptr && map->l_name != nullptr && map->l_name[0] != '\0') {
+    if (::dlinfo(handle, RTLD_DI_LINKMAP, static_cast<void*>(&map)) == 0 && map != nullptr && map->l_name != nullptr && map->l_name[0] != '\0') {
         return std::filesystem::path(map->l_name);
     }
 #else

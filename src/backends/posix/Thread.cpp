@@ -57,7 +57,7 @@ Result<u64> affinityOfTid(pid_t tid) {
         return posix::lastError("sched_getaffinity failed");
     }
     u64 mask = 0;
-    for (int i = 0; i < 64; ++i) {
+    for (usize i = 0; i < 64; ++i) {
         if (CPU_ISSET(i, &set)) {
             mask |= u64{1} << i;
         }
@@ -166,7 +166,7 @@ Result<void> setThreadAffinity(NativeThreadHandle handle, u64 mask) {
     }
     cpu_set_t set;
     CPU_ZERO(&set);
-    for (int i = 0; i < 64; ++i) {
+    for (usize i = 0; i < 64; ++i) {
         if ((mask >> i) & 1u) {
             CPU_SET(i, &set);
         }

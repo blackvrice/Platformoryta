@@ -44,7 +44,7 @@ struct Root {
 };
 
 struct Event {
-    enum class Type { Change, Overflow, Error } type = Type::Change;
+    enum class Type : u8 { Change, Overflow, Error } type = Type::Change;
     WatchId id = 0;
     FileChangeKind kind = FileChangeKind::Modified;
     stdfs::path path;
@@ -325,7 +325,11 @@ private:
             switch (e.type) {
             case Event::Type::Change: m_sink.onChange(e.id, e.kind, e.path, e.oldPath, e.isDirectory); break;
             case Event::Type::Overflow: m_sink.onOverflow(e.id); break;
-            case Event::Type::Error: m_sink.onError(e.id, std::move(*e.error)); break;
+            case Event::Type::Error:
+                if (e.error) {
+                    m_sink.onError(e.id, std::move(*e.error));
+                }
+                break;
             }
         }
         events.clear();
@@ -361,7 +365,7 @@ private:
                 flushPendingMove(events); // 짝 없는 IN_MOVED_FROM: 감시 밖으로 옮겨졌다
             } else {
                 while (true) {
-                    const ssize_t n = ::read(m_fd.get(), buf, sizeof(buf));
+                    const ssize_t n = ::read(m_fd.get(), buf, sizeof(buf)); // NOLINT(clang-analyzer-unix.BlockInCriticalSection) — 비차단 fd
                     if (n <= 0) {
                         break; // EAGAIN (비차단)
                     }

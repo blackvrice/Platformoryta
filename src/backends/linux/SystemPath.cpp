@@ -100,7 +100,7 @@ Result<std::filesystem::path> standardDirectory(StandardDirectory which) {
     }
     case StandardDirectory::Cache: return xdgBase("XDG_CACHE_HOME", ".cache");
     case StandardDirectory::Configuration: return xdgBase("XDG_CONFIG_HOME", ".config");
-    case StandardDirectory::ApplicationData: return xdgBase("XDG_DATA_HOME", ".local/share");
+    case StandardDirectory::ApplicationData:
     case StandardDirectory::LocalApplicationData: return xdgBase("XDG_DATA_HOME", ".local/share");
     case StandardDirectory::SharedData: {
         // XDG_DATA_DIRS 의 첫 절대 경로 (기본 /usr/local/share:/usr/share)

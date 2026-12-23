@@ -212,7 +212,9 @@ TEST_CASE("process: current process information") {
     CHECK((cpu->user + cpu->kernel).count() > 0);
     auto prio = currentProcessPriority();
     PLATFORMORYTA_REQUIRE_OK(prio);
-    CHECK(*prio == ProcessPriority::Normal);
+    // 테스트 러너가 낮은 우선순위로 띄울 수 있다 (GitHub Windows 러너 = BelowNormal) — 정확한 값은 가정하지 않는다
+    CHECK(*prio >= ProcessPriority::Idle);
+    CHECK(*prio <= ProcessPriority::Normal);
     auto aff = currentProcessAffinity();
 #if defined(__APPLE__)
     REQUIRE(!aff);

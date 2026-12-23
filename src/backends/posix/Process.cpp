@@ -317,7 +317,11 @@ Result<ProcessExitStatus> Process::wait() {
     if (!r) {
         return std::unexpected(std::move(r).error());
     }
-    return **r;
+    const auto& status = *r;
+    if (!status) {
+        return makeError(PlatformErrorCode::UnknownError, "waiting for the child ended without an exit status");
+    }
+    return *status;
 }
 
 Result<std::optional<ProcessExitStatus>> Process::waitFor(std::chrono::milliseconds timeout) {
@@ -356,6 +360,7 @@ Result<void> Process::writeInput(std::string_view data) {
         return makeError(PlatformErrorCode::InvalidHandle, "standard input is not a pipe or is closed");
     }
     while (!data.empty()) {
+        // NOLINTNEXTLINE(bugprone-suspicious-stringview-data-usage) — 길이를 따로 넘긴다
         const ssize_t n = writeNoSigpipe(m_impl->stdinWrite.get(), data.data(), std::min<usize>(data.size(), 1u << 20));
         if (n < 0) {
             return px::lastError("writing to child standard input failed");
@@ -402,7 +407,9 @@ Result<ProcessResult> Process::collect(std::optional<std::chrono::milliseconds> 
         }
     }
     m_impl->finishReaders();
-    result.status = **st;
+    if (const auto& status = *st) {
+        result.status = *status;
+    }
     if (m_impl->out) {
         result.standardOutput = m_impl->out->take();
         result.outputTruncated = m_impl->out->truncated;
@@ -571,6 +578,7 @@ Result<Process> spawnProcess(const SpawnRequest& req) {
     argStorage.push_back(req.executable.native());
     argStorage.insert(argStorage.end(), req.arguments.begin(), req.arguments.end());
     std::vector<char*> argv;
+    argv.reserve(argStorage.size() + 1);
     for (auto& a : argStorage) {
         argv.push_back(a.data());
     }
@@ -580,8 +588,11 @@ Result<Process> spawnProcess(const SpawnRequest& req) {
     char** envArg = environ;
     if (req.environment) {
         for (const auto& [k, v] : *req.environment) {
-            envStorage.push_back(k + "=" + v);
+            std::string& entry = envStorage.emplace_back(k);
+            entry += '=';
+            entry += v;
         }
+        envp.reserve(envStorage.size() + 1);
         for (auto& e : envStorage) {
             envp.push_back(e.data());
         }
