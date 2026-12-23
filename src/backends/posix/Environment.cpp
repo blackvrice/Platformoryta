@@ -216,6 +216,7 @@ Result<TimeZoneInfo> timeZone() {
         }
     }
     info.ianaName = iana;
+#if defined(__cpp_lib_chrono) && __cpp_lib_chrono >= 201907L // Apple libc++ 에는 tzdb 가 없다 (위의 /etc/localtime 으로 충분)
     if (info.ianaName.empty()) {
         try {
             info.ianaName = std::string(std::chrono::current_zone()->name());
@@ -223,6 +224,7 @@ Result<TimeZoneInfo> timeZone() {
             info.ianaName.clear(); // tzdb 가 없는 최소 이미지 — 이름만 비운다
         }
     }
+#endif
     return info;
 }
 

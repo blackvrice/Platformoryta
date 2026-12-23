@@ -20,7 +20,7 @@ namespace {
 cpu_set_t toSet(u64 mask) noexcept {
     cpu_set_t set;
     CPU_ZERO(&set);
-    for (int i = 0; i < 64; ++i) {
+    for (usize i = 0; i < 64; ++i) {
         if ((mask >> i) & 1u) {
             CPU_SET(i, &set);
         }
@@ -101,7 +101,7 @@ Result<u64> currentProcessAffinity() {
         return px::lastError("sched_getaffinity failed");
     }
     u64 mask = 0;
-    for (int i = 0; i < 64; ++i) {
+    for (usize i = 0; i < 64; ++i) {
         if (CPU_ISSET(i, &set)) {
             mask |= u64{1} << i;
         }

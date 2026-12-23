@@ -65,16 +65,18 @@ if(NOT AXIONTELA_DIR)
     string(REGEX REPLACE "-shared$" "" plat "${plat}")
     set(AXIONTELA_DIR "${cache}/Axiontela/${dep_version}/${plat}/Axiontela-${dep_version}-${plat}")
 endif()
+file(TO_CMAKE_PATH "${AXIONTELA_DIR}" AXIONTELA_DIR)
 if(NOT EXISTS "${AXIONTELA_DIR}/lib/cmake/Axiontela/AxiontelaConfig.cmake")
     message(FATAL_ERROR "Axiontela ${dep_version} package not found at ${AXIONTELA_DIR} (pass -DAXIONTELA_DIR=)")
 endif()
 
-macro(run)
+# macro 는 인자를 글자 그대로 붙여 넣어 역슬래시 경로 (D:\\a\\...) 가 문법 오류가 된다
+function(run)
     execute_process(COMMAND ${ARGN} RESULT_VARIABLE rc)
     if(NOT rc EQUAL 0)
         message(FATAL_ERROR "failed (${rc}): ${ARGN}")
     endif()
-endmacro()
+endfunction()
 
 run("${CMAKE_COMMAND}" -S "${ROOT}/packaging/consumer" -B "${build}" -G "${GENERATOR}"
     "-DCMAKE_PREFIX_PATH=${PACKAGE_DIR}\;${AXIONTELA_DIR}" -DCMAKE_FIND_PACKAGE_NO_PACKAGE_REGISTRY=ON)
