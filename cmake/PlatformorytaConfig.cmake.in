@@ -8,14 +8,16 @@
 
 include(CMakeFindDependencyMacro)
 find_dependency(Threads)
-find_package(Axiontela @PLATFORMORYTA_AXIONTELA_FOUND_VERSION@ EXACT CONFIG QUIET COMPONENTS @PLATFORMORYTA_AXIONTELA_COMPONENTS@)
-if(NOT Axiontela_FOUND)
-    string(CONCAT ${CMAKE_FIND_PACKAGE_NAME}_NOT_FOUND_MESSAGE
-        "Platformoryta @PROJECT_VERSION@ needs Axiontela @PLATFORMORYTA_AXIONTELA_FOUND_VERSION@ (exact). Add its package to CMAKE_PREFIX_PATH, "
-        "or fetch it with ${CMAKE_CURRENT_LIST_DIR}/consumer/AxiontelaDependency.cmake and ${CMAKE_CURRENT_LIST_DIR}/axiontela.lock.json "
-        "(axiontela_dependency(MODE PACKAGE LOCKFILE ...) before find_package(Platformoryta)).")
-    set(${CMAKE_FIND_PACKAGE_NAME}_FOUND FALSE)
-    return()
+if(NOT TARGET Axiontela::Base)
+    find_package(Axiontela @PLATFORMORYTA_AXIONTELA_FOUND_VERSION@ CONFIG QUIET COMPONENTS @PLATFORMORYTA_AXIONTELA_COMPONENTS@)
+    if(NOT Axiontela_FOUND)
+        string(CONCAT ${CMAKE_FIND_PACKAGE_NAME}_NOT_FOUND_MESSAGE
+            "Platformoryta @PROJECT_VERSION@ needs Axiontela @PLATFORMORYTA_AXIONTELA_FOUND_VERSION@ (SameMinorVersion ABI). Add its package to CMAKE_PREFIX_PATH, "
+            "or fetch it with ${CMAKE_CURRENT_LIST_DIR}/consumer/AxiontelaDependency.cmake and ${CMAKE_CURRENT_LIST_DIR}/axiontela.lock.json "
+            "(axiontela_dependency(MODE PACKAGE LOCKFILE ...) before find_package(Platformoryta)).")
+        set(${CMAKE_FIND_PACKAGE_NAME}_FOUND FALSE)
+        return()
+    endif()
 endif()
 
 include("${CMAKE_CURRENT_LIST_DIR}/PlatformorytaTargets.cmake")
