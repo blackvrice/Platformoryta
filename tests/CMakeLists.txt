@@ -50,7 +50,8 @@ set(PLATFORMORYTA_INTEGRATION_TESTS
     integration/test_library.cpp
     integration/test_time.cpp
     integration/test_power.cpp
-    integration/test_desktop.cpp)
+    integration/test_desktop.cpp
+    integration/test_ipc.cpp)
 set(PLATFORMORYTA_PLATFORM_TESTS
     platform/test_capabilities.cpp
     platform/test_repeated_init.cpp

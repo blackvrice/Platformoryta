@@ -18,6 +18,7 @@
 #include <platformoryta/hardware/Hardware.hpp>
 #include <platformoryta/information/PlatformInfo.hpp>
 #include <platformoryta/integration/Integration.hpp>
+#include <platformoryta/ipc/Ipc.hpp>
 #include <platformoryta/library/DynamicLibrary.hpp>
 #include <platformoryta/path/SystemPath.hpp>
 #include <platformoryta/power/Power.hpp>

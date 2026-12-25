@@ -9,9 +9,9 @@ using namespace platformoryta;
 
 TEST_CASE("version: header, runtime and SDK constants agree") {
     CHECK(PLATFORMORYTA_VERSION_MAJOR == 0);
-    CHECK(PLATFORMORYTA_VERSION_MINOR == 1);
+    CHECK(PLATFORMORYTA_VERSION_MINOR == 2);
     CHECK(PLATFORMORYTA_VERSION_PATCH == 0);
-    CHECK(std::string(PLATFORMORYTA_VERSION_STRING) == "0.1.0");
+    CHECK(std::string(PLATFORMORYTA_VERSION_STRING) == "0.2.0");
     const auto v = information::sdkVersion();
     CHECK(v.major == information::kSdkVersion.major);
     CHECK(v.minor == information::kSdkVersion.minor);
