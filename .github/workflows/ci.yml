@@ -1,8 +1,8 @@
 name: CI
 
 # 검증 상태: 이 워크플로는 작성만 되어 있고 v0.1.0 시점에 GitHub 에서 실행된 적이 없다 (docs/PlatformSupport.md).
-# axiontela.lock.json 의 패키지 URL 은 개발 기계의 file:// 경로라 CI 에서 쓸 수 없다. 그래서 CI 는 Axiontela 0.3.0 을
-# 고정 커밋의 소스로 빌드 · 설치한 뒤 SYSTEM 모드 (find_package) 로 쓴다. 릴리스 패키지가 공개되면 PACKAGE 모드로 바꾼다.
+# Axiontela 릴리스 패키지가 없는 플랫폼 (ARM64 · Clang · macOS x64) 도 있어서, CI 는 고정 태그의 소스를 빌드 · 설치한 뒤
+# SYSTEM 모드 (find_package) 로 쓴다.
 
 on:
   push:
@@ -18,8 +18,8 @@ permissions:
   contents: read
 
 env:
-  # Axiontela 0.3.0 릴리스 커밋 (dev/v0.3.0). axiontela.lock.json 의 version 과 같아야 한다 (구성 시 검사).
-  AXIONTELA_REF: 71d0fc53f20bbe2213e42bd7e3ce809be7a7c9d1
+  # axiontela.lock.json 의 version 과 같아야 한다 (구성 시 검사).
+  AXIONTELA_REF: v0.3.1
 
 jobs:
   build:
