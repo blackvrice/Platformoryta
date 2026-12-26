@@ -22,7 +22,7 @@ int main() {
 ```
 
 ```cmake
-find_package(Platformoryta 0.1 CONFIG REQUIRED)
+find_package(Platformoryta 0.2 CONFIG REQUIRED)
 target_link_libraries(Application PRIVATE Platformoryta::Platform)
 ```
 

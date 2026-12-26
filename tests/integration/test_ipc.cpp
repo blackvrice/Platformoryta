@@ -10,6 +10,9 @@
 
 using namespace platformoryta::ipc;
 
+// POSIX 백엔드는 아직 스텁이다 (src/backends/posix/Ipc.cpp). 구현되면 이 분기를 없애고 왕복 시험을 모든 플랫폼에서 돌린다
+#if defined(_WIN32)
+
 TEST_CASE("IPC: SharedMemory create, open, write, and read") {
     const std::string shmName = "PlatformorytaTestShm_v020";
     auto writer = SharedMemory::create(shmName, 4096u);
@@ -61,3 +64,22 @@ TEST_CASE("IPC: NamedPipeServer and NamedPipeClient roundtrip") {
     const std::string replyStr(reinterpret_cast<const char*>(reply.data()), *got);
     CHECK(replyStr == "PIPE_ACK:ping-ipc");
 }
+
+#else
+
+TEST_CASE("IPC: POSIX backend reports Unsupported until it is implemented") {
+    auto created = SharedMemory::create("PlatformorytaTestShm_v020", 4096u);
+    REQUIRE_FALSE(created.has_value());
+    CHECK(created.error().code == platformoryta::PlatformErrorCode::Unsupported);
+    auto opened = SharedMemory::open("PlatformorytaTestShm_v020", 4096u);
+    REQUIRE_FALSE(opened.has_value());
+    CHECK(opened.error().code == platformoryta::PlatformErrorCode::Unsupported);
+    auto server = NamedPipeServer::create("PlatformorytaTestPipe_v020");
+    REQUIRE_FALSE(server.has_value());
+    CHECK(server.error().code == platformoryta::PlatformErrorCode::Unsupported);
+    auto client = NamedPipeClient::connect("PlatformorytaTestPipe_v020", 100u);
+    REQUIRE_FALSE(client.has_value());
+    CHECK(client.error().code == platformoryta::PlatformErrorCode::Unsupported);
+}
+
+#endif

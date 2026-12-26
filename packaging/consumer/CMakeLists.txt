@@ -4,7 +4,7 @@ project(PlatformorytaConsumer LANGUAGES CXX)
 set(CMAKE_CXX_STANDARD 23)
 set(CMAKE_CXX_STANDARD_REQUIRED ON)
 
-find_package(Platformoryta 0.1 CONFIG REQUIRED)
+find_package(Platformoryta 0.2 CONFIG REQUIRED)
 
 add_executable(consumer main.cpp)
 target_link_libraries(consumer PRIVATE Platformoryta::Platform)

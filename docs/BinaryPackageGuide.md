@@ -45,7 +45,7 @@ checksums.sha256       모든 파일의 SHA-256
 ## 쓰기
 
 ```cmake
-find_package(Platformoryta 0.1 CONFIG REQUIRED)
+find_package(Platformoryta 0.2 CONFIG REQUIRED)
 target_link_libraries(Application PRIVATE Platformoryta::Platform)
 ```
 

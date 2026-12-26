@@ -3,7 +3,8 @@
 //
 // - Windows: Win32 FileMapping (CreateFileMappingW / OpenFileMappingW / MapViewOfFile) 및
 //            Win32 Named Pipe (\\.\pipe\<name>, CreateNamedPipeW / ConnectNamedPipe / CreateFileW).
-// - POSIX:   shm_open / mmap 및 FIFO 기반 구현.
+// - POSIX:   아직 구현되지 않았다. 모든 생성 · 연결 호출이 PlatformErrorCode::Unsupported 를 반환한다
+//            (shm_open / mmap 및 FIFO 기반 구현 예정).
 
 #include <cstddef>
 #include <memory>
